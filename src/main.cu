@@ -136,6 +136,7 @@ static void runWindow(Sim& s, int W, int H, bool show){
         // The pond from above. With --show: close to the six posed koi, rocking.
         float  pitch = show ? (1.15f + (0.25f * sinf(0.5f * s.time))) : CAM_PITCH;
         Camera cam   = camOrbit(s.tank * 0.5f, 0.0f, pitch, show ? 45.0f : CAM_DIST, zoom);
+        cam.snap     = ui.snap && !show;                 // the six posed koi stay as they are
         drawFrame(scr, s, cam, koi, pat, ui.seed, atlas);
 
         screenDownload(scr); //waits for GPU

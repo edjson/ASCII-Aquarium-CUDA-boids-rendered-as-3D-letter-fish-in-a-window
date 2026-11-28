@@ -59,6 +59,7 @@ struct UI{
     bool quit = false, paused = false, reseed = false, shot = false;
     unsigned seed = 1; // the seed of the pond on screen
     int shots = 0;     // screenshots saved so far
+    bool snap = true;  // koi sit on the letter grid; G switches it
 };
 
 // Read every waiting event into ui. Key repeat is ignored: one action per press.
@@ -76,6 +77,8 @@ static void pollEvents(UI& ui){
         case SDLK_SPACE:  ui.paused = !ui.paused;          break;
         case SDLK_r:      ui.seed++;  ui.reseed = true;    break;
         case SDLK_s:      ui.shot = true;                  break;
+        case SDLK_g:      ui.snap = !ui.snap;  
+        std::printf("snap %s\n", ui.snap ? "on" : "off");  break;
         }
     }
 }

@@ -10,6 +10,7 @@ struct Camera{
     float3 eye, right, up, fwd;
     float  zoom;
     float3 light;
+    bool snap = false; // koi sit on the letter gred: off unless the window switches on
 };
 
 // A camera that looks at target from dist away. yaw walks it around the
@@ -130,7 +131,19 @@ __global__ void k_draw_fish(Screen sc, Camera cam, const KoiPoint* model, int nP
     float3 up = cross(r, f);                             // up: at right angles to both
     float3 P  = pos[k] + (f * q.x) + (up * q.y) + (r * q.z);
     float3 N  = (f * m.n.x) + (up * m.n.y) + (r * m.n.z);
-
+    // Steady bodies: slide the whole koi, by less than a cell, so that its
+    // centre lands in the middle of a cell. A koi that swims straight then
+    // keeps its letters and moves one whole cell at a time.
+    float3 dc = pos[k] - cam.eye;                        // the koi's centre, seen from the camera
+    float  zc = dot(dc, cam.fwd);                        // its depth
+    if(cam.snap && zc > 1.0f){
+        float s0 = cam.zoom / zc;                                // pixels per unit at that depth
+        float px = (sc.W * 0.5f) + (s0 * dot(dc, cam.right));    // the centre's pixel, as in toCell
+        float py = (sc.H * 0.5f) - (s0 * dot(dc, cam.up));
+        float ox = px - ((floorf(px / CW) + 0.5f) * CW);
+        float oy = py - ((floorf(py / CH) + 0.5f) * CH);
+        P = P - (cam.right * (ox / s0)) + (cam.up * (oy / s0));  // the same distance back, in world units
+    }
     int   cx, cy;                                        // the point's cell
     float z;                                             // and its depth
     if(!toCell(sc, cam, P, cx, cy, z)){
