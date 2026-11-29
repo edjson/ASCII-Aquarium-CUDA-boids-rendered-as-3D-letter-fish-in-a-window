@@ -120,7 +120,7 @@ __global__ void k_visible(Screen sc, Camera cam, const float3* pos, int N, int* 
     float3 c      = pos[k] - cam.eye;                    // the koi's place, seen from the camera
     float  zmax   = dot(c, cam.fwd) + KOI_LEN;           // the deepest any of its points can be
     float  halfPx = (0.5f * zmax) / cam.zoom;            // half a pixel at that depth, in world units
-    if((zmax < 1.0f) ||
+    if((zmax < 1.0f) || (zmax > CAM_SEE) ||              // behind the camera, or too far away
        (fabsf(dot(c, cam.right)) > (KOI_LEN + (sc.W * halfPx))) ||
        (fabsf(dot(c, cam.up))    > (KOI_LEN + (sc.H * halfPx)))){
         return;

@@ -144,9 +144,18 @@ static void runWindow(Sim& s, int W, int H, bool show){
             k_phase<<<(s.N + 255) / 256, 256>>>(s.vel, s.fishId, pat.phase, s.N, dt);
         }
 
-        // The pond from above. With --show: close to the six posed koi, rocking.
-        float  pitch = show ? (1.15f + (0.25f * sinf(0.5f * s.time))) : CAM_PITCH;
-        Camera cam   = camOrbit(s.tank * 0.5f, 0.0f, pitch, show ? 45.0f : CAM_DIST, zoom);
+        if(ui.orbit){                                    // O: the camera circles the pond by itself
+            ui.yaw  += CAM_ORBIT * dt;
+            ui.moved = true;
+        }
+        if(ui.moved && !show){                           // a trail marks where a koi was in the old view: wipe them all
+            CUDA_CHECK(cudaMemset(scr.color, 0, (size_t)scr.cols * scr.rows * sizeof(float3)));
+            ui.moved = false;
+        }
+
+        // The pond, from where the mouse put the camera. With --show: close to the six posed koi, rocking.
+        float  pitch = show ? (1.15f + (0.25f * sinf(0.5f * s.time))) : ui.pitch;
+        Camera cam   = camOrbit(s.tank * 0.5f, show ? 0.0f : ui.yaw, pitch, show ? 45.0f : ui.dist, zoom);
         cam.snap     = ui.snap && !show;                 // the six posed koi stay as they are
         drawFrame(scr, s, cam, koi, pat, ui.seed, atlas);
 
