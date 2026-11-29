@@ -76,3 +76,11 @@ constexpr float STRIDE = 0.6f;      // koi lengths travelled per tail beat
 constexpr float EDGE_Z = 3.0f;      // a neighbor cell this much deeper counts as a gap
 constexpr float DEEP   = 0.65f;     // a koi at the bottom is this much darker than one at the top
 constexpr float FADE   = 0.88f;     // every frame a cell keeps this much of its color: short trails
+
+// The mouse camera (Step 7b): how a drag turns it, and how far it may go.
+constexpr float CAM_DRAG  = 0.005f;     // radians per pixel of drag: 200 pixels turn it by one radian
+constexpr float CAM_TILT  = 1.4f;       // the steepest pitch, 80 degrees: straight down has no "right"
+constexpr float CAM_NEAR  = 60.0f;      // the wheel stops here: nearer, a koi's points come apart
+constexpr float CAM_FAR   = 400.0f;     // and here: farther, a koi is five letters long
+constexpr float CAM_ORBIT = 0.2f;       // O key: the camera circles the pond, radians per second
+constexpr float CAM_SEE   = 600.0f;     // the picture ends this far from the camera
