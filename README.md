@@ -58,6 +58,10 @@ RTX 5060 Ti, 1280 x 960, whole frames without a window (`--time`), timed with cu
 
 Nsight Compute on the draw kernel with 100,000 koi: 17,600,000 warps were started, and 18,430 of them had a point on the screen. The fix is a list. A small kernel tests every koi against the picture and collects those that can be in it with `atomicAdd`, and the draw kernel is launched for the koi on the list only. With a million koi the draw stage went from 139 ms to 0.55 ms and the frame from 142 ms to 3.2 ms. Every frame stayed the same, bit for bit.
 
+## Credit
+
+The idea of an aquarium drawn in letters came from [GOLDFISH by JIN2](https://github.com/JIN2-ASCII/-JIN2-ASCII/tree/main/GOLDFISH) (@jin_22ee). Original implementation; no code from that project is used.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
