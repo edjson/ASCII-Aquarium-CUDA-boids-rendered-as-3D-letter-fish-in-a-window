@@ -98,39 +98,36 @@ __global__ void k_boids(const float3* posIn, const float3* velIn, const int* fis
         int cx = cellOf(p.x, cellSize, grid.x);
         int cy = cellOf(p.y, cellSize, grid.y);
         int cz = cellOf(p.z, cellSize, grid.z);
-
-        for(int oz = -1; oz <= 1; oz++){                 // 3x3x3 neighbor cells
+        for(int oz = -1; oz <= 1; oz++){                 // 3x3 rows of 3 neighbor cells
             for(int oy = -1; oy <= 1; oy++){
-                for(int ox = -1; ox <= 1; ox++){
-                    int nx = cx + ox, ny = cy + oy, nz = cz + oz;
-                    if(nx < 0 || ny < 0 || nz < 0 ||
-                       nx >= grid.x || ny >= grid.y || nz >= grid.z){
-                        continue;                        // cell is off the edge
-                    }
-
+                int ny = cy + oy, nz = cz + oz;
+                if(ny < 0 || nz < 0 || ny >= grid.y || nz >= grid.z){
+                    continue;                            // row is off the edge
+                }
+                int s = N, e = 0;
+                for(int nx = max(cx - 1, 0); nx <= min(cx + 1, grid.x - 1); nx++){
                     int c = cellIndex(nx, ny, nz, grid);
-                    int s = cellStart[c];
-                    if(s < 0){
-                        continue;                        // empty cell
+                    if(cellStart[c] >= 0){
+                        s = min(s, cellStart[c]);
+                        e = cellEnd[c];
+                    }
+                }
+                for(int j = s; j < e; j++){
+                    if(j == i){
+                        continue;                        // skip myself
+                    }
+                    float3 d = posIn[j] - p;
+                    float d2 = dot(d, d);
+                    if(d2 > (VIEW_R * VIEW_R)){
+                        continue;                        // too far to see
                     }
 
-                    for(int j = s, e = cellEnd[c]; j < e; j++){
-                        if(j == i){
-                            continue;                    // skip myself
-                        }
-                        float3 d = posIn[j] - p;
-                        float d2 = dot(d, d);
-                        if(d2 > (VIEW_R * VIEW_R)){
-                            continue;                    // too far to see
-                        }
-
-                        if(d2 < (SEP_R * SEP_R)){        // push away: 1 when touching, 0 at SEP_R
-                            sep -= d * (rsqrtf(fmaxf(d2, 1e-4f)) - (1.0f / SEP_R));
-                        }
-                        ali += velIn[j];
-                        coh += posIn[j];
-                        n++;
+                    if(d2 < (SEP_R * SEP_R)){            // push away: 1 when touching, 0 at SEP_R
+                        sep -= d * (rsqrtf(fmaxf(d2, 1e-4f)) - (1.0f / SEP_R));
                     }
+                    ali += velIn[j];
+                    coh += posIn[j];
+                    n++;
                 }
             }
         }
