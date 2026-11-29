@@ -107,12 +107,34 @@ __global__ void k_phase(const float3* vel, const int* fishId, float* phase, int 
     phase[fishId[k]] = (ph < 6.2831853f) ? ph : (ph - 6.2831853f);   // keep it small
 }
 
-// One thread per model point per koi: block x is the koi's slot, block y and
-// thread x count the point. Move the point with its koi, find its cell, light
-// it, and offer it to the cell.
+// Which koi are in the picture? One thread per koi. A koi that may have a
+// point on screen writes its slot into the list seen; nSeen counts them.
+__global__ void k_visible(Screen sc, Camera cam, const float3* pos, int N, int* seen, int* nSeen){
+    int k = (blockIdx.x * blockDim.x) + threadIdx.x;     // this thread's koi, by its slot
+    if(k >= N){
+        return;
+    }
+    // Is any of this koi in the picture? No point of a koi is farther than
+    // KOI_LEN from its place, so the window gets that much room on every side.
+    // A koi that is still outside leaves here, before a single point is turned.
+    float3 c      = pos[k] - cam.eye;                    // the koi's place, seen from the camera
+    float  zmax   = dot(c, cam.fwd) + KOI_LEN;           // the deepest any of its points can be
+    float  halfPx = (0.5f * zmax) / cam.zoom;            // half a pixel at that depth, in world units
+    if((zmax < 1.0f) ||
+       (fabsf(dot(c, cam.right)) > (KOI_LEN + (sc.W * halfPx))) ||
+       (fabsf(dot(c, cam.up))    > (KOI_LEN + (sc.H * halfPx)))){
+        return;
+    }
+    seen[atomicAdd(nSeen, 1)] = k;                       // the next free place in the list is this koi's
+}
+
+// One thread per model point per koi in the picture: block x is the koi's
+// place in the list, block y and thread x count the point. Move the point
+// with its koi, find its cell, light it, and offer it to the cell.
 __global__ void k_draw_fish(Screen sc, Camera cam, const KoiPoint* model, int nPts,
-                            Patterns pat, unsigned seed, const float3* pos, const float3* vel, const int* fishId){
-    int k = blockIdx.x;                                  // this block's koi, by its slot
+                            Patterns pat, unsigned seed, const float3* pos, const float3* vel, const int* fishId,
+                            const int* seen){
+    int k = seen[blockIdx.x];                            // this block's koi, by its slot
     int i = (blockIdx.y * blockDim.x) + threadIdx.x;     // this thread's model point
     if(i >= nPts){
         return;

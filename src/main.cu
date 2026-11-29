@@ -91,8 +91,14 @@ static void drawFrame(const Screen& scr, const Sim& s, const Camera& cam, const 
     size_t cells = (size_t)scr.cols * scr.rows;          // every depth word to all ones: empty
     CUDA_CHECK(cudaMemset(scr.depth, 0xFF, cells * sizeof(unsigned long long)));
     lap(T_DEPTH);
-    k_draw_fish<<<dim3(s.N, (koi.n + 255) / 256), 256>>>(scr, cam, koi.pts, koi.n, pat, seed,
-                                                         s.pos, s.vel, s.fishId);
+    CUDA_CHECK(cudaMemset(s.nSeen, 0, sizeof(int)));     // the list starts empty, every frame
+    k_visible<<<(s.N + 255) / 256, 256>>>(scr, cam, s.pos, s.N, s.seen, s.nSeen);
+    int n = 0;                                           // how many koi are in the picture
+    CUDA_CHECK(cudaMemcpy(&n, s.nSeen, sizeof(int), cudaMemcpyDeviceToHost));   // waits for the GPU
+    if(n > 0){                                           // a launch of no blocks is an error
+        k_draw_fish<<<dim3(n, (koi.n + 255) / 256), 256>>>(scr, cam, koi.pts, koi.n, pat, seed,
+                                                           s.pos, s.vel, s.fishId, s.seen);
+    }
     lap(T_DRAW);
     k_resolve_cells<<<blocksFor(scr.cols, scr.rows), TILE>>>(scr);
     lap(T_RESOLVE);

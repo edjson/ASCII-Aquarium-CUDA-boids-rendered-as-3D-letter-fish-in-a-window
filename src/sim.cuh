@@ -15,6 +15,7 @@ struct Sim {
     int    *fishId, *idSort;         // stable identity, travels with its fish
     int    *cellId, *perm;           // sort keys and values
     int    *cellStart, *cellEnd;     // fish range [start, end) of each cell
+    int    *seen, *nSeen;            // the koi in the picture: their slots, and how many (one int)
     int3    grid;
     int     nCells;
     float   cellSize;
@@ -43,6 +44,8 @@ static void simInit(Sim& s, int N, float3 tank){
     CUDA_CHECK(cudaMalloc(&s.perm,      i1));
     CUDA_CHECK(cudaMalloc(&s.cellStart, gc));
     CUDA_CHECK(cudaMalloc(&s.cellEnd,   gc));
+    CUDA_CHECK(cudaMalloc(&s.seen,      i1));
+    CUDA_CHECK(cudaMalloc(&s.nSeen,     sizeof(int)));
 }
 
 // Fish start in the middle box, clear  of the wall margins, swimming level.
@@ -84,6 +87,8 @@ static void simFree(Sim& s){
     cudaFree(s.perm);
     cudaFree(s.cellStart);
     cudaFree(s.cellEnd);
+    cudaFree(s.seen);
+    cudaFree(s.nSeen);
 }
 
 static void simStep(Sim& s, float dt){
