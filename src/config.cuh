@@ -84,3 +84,11 @@ constexpr float CAM_NEAR  = 60.0f;      // the wheel stops here: nearer, a koi's
 constexpr float CAM_FAR   = 400.0f;     // and here: farther, a koi is five letters long
 constexpr float CAM_ORBIT = 0.2f;       // O key: the camera circles the pond, radians per second
 constexpr float CAM_SEE   = 600.0f;     // the picture ends this far from the camera
+
+// Step 7c: lily pads, on square tiles of the water's surface.
+constexpr float PAD_TILE = 11.0f;       // a tile's side, world units: one pad at most
+constexpr float PAD_ODDS = 0.5f;        // the share of tiles that hold a pad
+constexpr float PAD_R0   = 2.0f;        // the smallest pad's radius
+constexpr float PAD_R1   = 5.0f;        // and the biggest's: half a koi length
+constexpr float PAD_PX   = 4.0f;        // pixels between two points of a pad: no holes, no waste
+constexpr float LOTUS    = 0.6f;        // the share of the big pads (radius 4 and more) that carry a flower

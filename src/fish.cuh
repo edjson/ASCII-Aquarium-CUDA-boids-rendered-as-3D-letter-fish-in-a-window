@@ -11,6 +11,7 @@ struct Camera{
     float  zoom;
     float3 light;
     bool snap = false; // koi sit on the letter gred: off unless the window switches on
+    bool pads = true;  // lily pads on the water; --show switches them off
 };
 
 // A camera that looks at target from dist away. yaw walks it around the
@@ -57,8 +58,11 @@ __device__ inline int rampGlyph(float shade){
 // The four pattern colors, in the order of the C_ names: off-white, gold,
 // near-black (a dark blue-grey, so it shows on the dark water), red.
 __device__ inline float3 koiPaint(int color){
-    const float3 PAINT[4] = {make_float3(0.92f, 0.90f, 0.84f), make_float3(1.00f, 0.66f, 0.12f),
-                             make_float3(0.18f, 0.21f, 0.31f), make_float3(0.96f, 0.27f, 0.10f)};
+    const float3 PAINT[9] = {make_float3(0.92f, 0.90f, 0.84f), make_float3(1.00f, 0.66f, 0.12f),
+                             make_float3(0.18f, 0.21f, 0.31f), make_float3(0.96f, 0.27f, 0.10f),
+                             make_float3(0.36f, 0.74f, 0.30f), make_float3(0.22f, 0.58f, 0.42f),   // two greens: pads
+                             make_float3(0.95f, 0.36f, 0.60f), make_float3(1.00f, 0.68f, 0.80f),   // two pinks: petals
+                             make_float3(1.00f, 0.84f, 0.22f)};                                    // a flower's yellow heart
     return PAINT[color];
 }
 
@@ -264,7 +268,7 @@ __global__ void k_resolve_cells(Screen sc){
         sc.glyph[c] = (top > 0.35f) ? 3 : ((top > 0.06f) ? 1 : 0);   // ':', then '.', then nothing
         return;
     }
-    
+
     float shade = cellShade(w), z = cellDepth(w);
     int   part = cellPart(w), col = cellColor(w), fish = cellFish(w);
     if(part == P_TANK){                                  // a dot of the pond's box: no outline, no shading

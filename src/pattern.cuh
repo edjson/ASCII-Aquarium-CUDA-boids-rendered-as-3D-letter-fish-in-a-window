@@ -2,7 +2,7 @@
 #include "model.cuh"
 
 // Pattern colors
-enum{C_WHITE, C_GOLD, C_BLACK, C_RED};
+enum{C_WHITE, C_GOLD, C_BLACK, C_RED, C_LEAF, C_DARKLEAF, C_PETAL, C_BLUSH, C_HEART};
 enum { K_OGON, K_KOHAKU, K_TANCHO, K_SHOWA, K_BEKKO, K_CALICO, NKIND };
 constexpr int NBLOB = 8;             // blobs per koi, each a float4 {u, v, radius, color}
 

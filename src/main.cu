@@ -4,6 +4,7 @@
 #include "window.cuh"
 #include "atlas.cuh"
 #include "fish.cuh"
+#include "plants.cuh"
 
 // 500 headless frames: time the sim, see how much of the pond is used,
 // and follow every fish by its id.
@@ -100,6 +101,12 @@ static void drawFrame(const Screen& scr, const Sim& s, const Camera& cam, const 
                                                            s.pos, s.vel, s.fishId, s.seen);
     }
     k_draw_tank<<<12, 256>>>(scr, cam, s.tank);          // the pond's box: 12 edges of 256 dots
+    // Lily pads: a block for every tile within CAM_SEE of the camera, in the pond.
+    int i0 = max((int)((cam.eye.x - CAM_SEE) / PAD_TILE), 0);
+    int i1 = min((int)((cam.eye.x + CAM_SEE) / PAD_TILE), (int)(s.tank.x / PAD_TILE)) + 1;
+    int j0 = max((int)((cam.eye.z - CAM_SEE) / PAD_TILE), 0);
+    int j1 = min((int)((cam.eye.z + CAM_SEE) / PAD_TILE), (int)(s.tank.z / PAD_TILE)) + 1;
+    k_draw_pads<<<dim3(i1 - i0, j1 - j0), 256>>>(scr, cam, s.tank, i0, j0);
     lap(T_DRAW);
     k_resolve_cells<<<blocksFor(scr.cols, scr.rows), TILE>>>(scr);
     lap(T_RESOLVE);
@@ -159,6 +166,7 @@ static void runWindow(Sim& s, int W, int H, bool show){
         float  pitch = show ? (1.15f + (0.25f * sinf(0.5f * s.time))) : ui.pitch;
         Camera cam   = camOrbit(s.tank * 0.5f, show ? 0.0f : ui.yaw, pitch, show ? 45.0f : ui.dist, zoom);
         cam.snap     = ui.snap && !show;                 // the six posed koi stay as they are
+        cam.pads     = !show;                            // and they swim in open water
         drawFrame(scr, s, cam, koi, pat, ui.seed, atlas);
 
         screenDownload(scr); //waits for GPU
