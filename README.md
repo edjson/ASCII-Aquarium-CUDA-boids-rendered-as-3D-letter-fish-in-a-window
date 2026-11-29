@@ -8,6 +8,8 @@ A koi pond made of letters. The koi are boids that swim in 3D on the GPU. Each k
 
 ![From the side, turning: lotus above the water, koi below](docs/koi-side-turn.gif)
 
+![Close up on the koi](docs/koi-fish.gif)
+
 ## What is in it
 
 - **Boids in 3D** on a spatial hash: cell ids, a sort, cell ranges, a neighbor scan over 3 x 3 x 3 cells. A million koi take a step in about 1.8 ms.
