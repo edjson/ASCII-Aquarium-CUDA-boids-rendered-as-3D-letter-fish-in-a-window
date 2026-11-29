@@ -13,6 +13,8 @@ struct Screen{
     unsigned char *glyph;
     float3 *color;
     unsigned long long *depth;       // device, cols * rows: the nearest point per cell
+    int     gw, gh;                  // the glow image: a quarter of the window each way
+    float3 *glow, *blur;             // device, gw * gh each: the frame's light, and a second buffer for the blur
 };
 // A depth word of all ones is farther than any point can be: an empty cell.
 constexpr unsigned long long EMPTY = ~0ull;
@@ -32,6 +34,10 @@ static Screen screenInit(int W, int H){
     CUDA_CHECK(cudaMalloc(&sc.depth, cells * sizeof(unsigned long long)));   // set every frame
     CUDA_CHECK(cudaMemset(sc.glyph, 0, cells));
     CUDA_CHECK(cudaMemset(sc.color, 0, cells * sizeof(float3)));
+    sc.gw = (W + 3) / 4;                              // rounded up: the last glow pixel may hang over the edge
+    sc.gh = (H + 3) / 4;
+    CUDA_CHECK(cudaMalloc(&sc.glow, (size_t)sc.gw * sc.gh * sizeof(float3)));
+    CUDA_CHECK(cudaMalloc(&sc.blur, (size_t)sc.gw * sc.gh * sizeof(float3)));
     return sc;
 }
 
@@ -41,6 +47,8 @@ static void screenFree(Screen& sc){
     cudaFree(sc.glyph);
     cudaFree(sc.color);
     cudaFree(sc.depth);
+    cudaFree(sc.glow);
+    cudaFree(sc.blur);
 }
 
 // Waits for the kernels, then copies the finsihed frame to the host.
@@ -84,5 +92,6 @@ __global__ void k_rasterize(Screen sc, const unsigned char* atlas){
         float ink  = atlas[(sc.glyph[cell] * CH + ly) * CW + lx] / 255.0f;
         c += sc.color[cell] * ink;
     }
+    c += sc.glow[((y / 4) * sc.gw) + (x / 4)] * GLOW;      // the blurred light of the letters around this pixel
     sc.fb[y * sc.W + x] = rgba(c);
 }

@@ -3,7 +3,7 @@
 
 // A stopwatch for one frame: one lap per state, in the order the stages run.
 enum{T_START, T_ASSIGN, T_SORT, T_CELLS, T_BOUNDS, T_REORDER, T_BOIDS, T_PHASE,
-     T_FADE, T_DEPTH, T_DRAW, T_RESOLVE, T_RASTER, T_COPY, NLAP};
+     T_FADE, T_DEPTH, T_DRAW, T_RESOLVE, T_GLOW, T_RASTER, T_COPY, NLAP};
 
 struct Timer{
     bool        on = false;         // off: lap() does nothing
@@ -47,7 +47,7 @@ static void timerFrame(){
 static void timerPrint(int frames){
     const char* name[NLAP] = {"", "k_assign", "sort", "clear cells", "k_bounds", "k_reorder", "k_boids",
                               "k_phase", "k_fade", "clear depth", "k_draw_fish", "k_resolve_cells",
-                              "k_rasterize", "copy to host"};
+                              "glow", "k_rasterize", "copy to host"};
     double mean = 0.0, best = 0.0;
     std::printf("%-16s %10s %10s\n", "ms per frame", "mean", "best");
     for(int i = 1; i < NLAP; i++){

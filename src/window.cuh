@@ -91,7 +91,7 @@ static void pollEvents(UI& ui){
         case SDLK_s:      ui.shot = true;                  break;
         case SDLK_o:      ui.orbit = !ui.orbit;            break;
         case SDLK_v:      ui.rec = !ui.rec;                break;
-        case SDLK_g:      ui.snap = !ui.snap;  
+        case SDLK_g:      ui.snap = !ui.snap;
         std::printf("snap %s\n", ui.snap ? "on" : "off");  break;
         }
     }

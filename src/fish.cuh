@@ -207,6 +207,7 @@ __global__ void k_draw_fish(Screen sc, Camera cam, const KoiPoint* model, int nP
 // koi: the box shows only where no koi is.
 
 constexpr int P_TANK = NPART;
+constexpr int P_BUBBLE = NPART + 1;                      // the next free part: a bubble
 __global__ void k_draw_tank(Screen sc, Camera cam, float3 tank){
     int e = blockIdx.x;
     float t = (threadIdx.x + 0.5f) / blockDim.x;
@@ -274,6 +275,17 @@ __global__ void k_resolve_cells(Screen sc){
     if(part == P_TANK){                                  // a dot of the pond's box: no outline, no shading
         sc.glyph[c] = 1;                                 // the '.'
         sc.color[c] = make_float3(0.35f, 0.55f, 0.60f);
+        return;
+    }
+    if(part == P_BUBBLE){                                // a bubble: the atlas's o
+        sc.glyph[c] = G_BUBBLE;
+        sc.color[c] = make_float3(0.45f, 0.65f, 0.70f);
+        return;
+    }
+    
+    if(part == P_BUBBLE){                                // a bubble: the atlas's o
+        sc.glyph[c] = G_BUBBLE;
+        sc.color[c] = make_float3(0.45f, 0.65f, 0.70f);
         return;
     }
 

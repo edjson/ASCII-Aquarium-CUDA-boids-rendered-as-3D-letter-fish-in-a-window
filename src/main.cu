@@ -5,6 +5,7 @@
 #include "atlas.cuh"
 #include "fish.cuh"
 #include "plants.cuh"
+#include "effects.cuh"
 
 // 500 headless frames: time the sim, see how much of the pond is used,
 // and follow every fish by its id.
@@ -107,9 +108,14 @@ static void drawFrame(const Screen& scr, const Sim& s, const Camera& cam, const 
     int j0 = max((int)((cam.eye.z - CAM_SEE) / PAD_TILE), 0);
     int j1 = min((int)((cam.eye.z + CAM_SEE) / PAD_TILE), (int)(s.tank.z / PAD_TILE)) + 1;
     k_draw_pads<<<dim3(i1 - i0, j1 - j0), 256>>>(scr, cam, s.tank, i0, j0);
+    k_draw_bubbles<<<1, NBUBBLE>>>(scr, cam, s.tank, s.time);   // one block: a thread per bubble
     lap(T_DRAW);
     k_resolve_cells<<<blocksFor(scr.cols, scr.rows), TILE>>>(scr);
     lap(T_RESOLVE);
+    k_glow_down<<<blocksFor(scr.gw, scr.gh), TILE>>>(scr, atlas);
+    k_glow_blur<<<blocksFor(scr.gw, scr.gh), TILE>>>(scr, scr.glow, scr.blur, 1, 0);   // along the rows: glow to blur
+    k_glow_blur<<<blocksFor(scr.gw, scr.gh), TILE>>>(scr, scr.blur, scr.glow, 0, 1);   // along the columns: blur back to glow
+    lap(T_GLOW);
     k_rasterize<<<blocksFor(scr.W, scr.H), TILE>>>(scr, atlas);
     lap(T_RASTER);
     CUDA_CHECK(cudaGetLastError());

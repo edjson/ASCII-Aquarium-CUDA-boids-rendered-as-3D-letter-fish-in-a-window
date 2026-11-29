@@ -85,10 +85,15 @@ constexpr float CAM_FAR   = 400.0f;     // and here: farther, a koi is five lett
 constexpr float CAM_ORBIT = 0.2f;       // O key: the camera circles the pond, radians per second
 constexpr float CAM_SEE   = 600.0f;     // the picture ends this far from the camera
 
-// Step 7c: lily pads, on square tiles of the water's surface.
+// lily pads, on square tiles of the water's surface.
 constexpr float PAD_TILE = 11.0f;       // a tile's side, world units: one pad at most
 constexpr float PAD_ODDS = 0.5f;        // the share of tiles that hold a pad
 constexpr float PAD_R0   = 2.0f;        // the smallest pad's radius
 constexpr float PAD_R1   = 5.0f;        // and the biggest's: half a koi length
 constexpr float PAD_PX   = 4.0f;        // pixels between two points of a pad: no holes, no waste
 constexpr float LOTUS    = 0.6f;        // the share of the big pads (radius 4 and more) that carry a flower
+
+// bubbles and glow.
+constexpr int   NBUBBLE  = 48;      // bubbles, one thread each
+constexpr float BUB_RISE = 5.0f;    // how fast a bubble rises, world units per second
+constexpr float GLOW     = 0.8f;    // how much of the blurred light is added to the frame; 0 switches the glow off
