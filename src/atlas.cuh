@@ -35,7 +35,7 @@ static void atlasPrint(const std::vector<unsigned char>& a){
     const char* shade = " .:#";
     for(int band = 0; band < NGLYPH / 8; band++){
         for(int g = band * 8; g < band * 8 + 8; g++){
-            std::printf("  '%c'   |", GLYPHS[g]);
+            std::printf("  '%c'   |", (GLYPHS[g] < 128) ? (char)GLYPHS[g] : '?');   // '?': not ASCII
         }
         std::printf("\n");
         for(int y = 0; y < CH; y++){

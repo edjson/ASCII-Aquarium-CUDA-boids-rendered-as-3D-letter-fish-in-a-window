@@ -6,11 +6,14 @@ A koi pond made of letters. The koi are boids that swim in 3D on the GPU. Each k
 
 ![Close up: koi under the lily pads](docs/koi-close.gif)
 
+![From the side, turning: lotus above the water, koi below](docs/koi-side-turn.gif)
+
 ## What is in it
 
 - **Boids in 3D** on a spatial hash: cell ids, a sort, cell ranges, a neighbor scan over 3 x 3 x 3 cells. A million koi take a step in about 1.8 ms.
 - **Koi made of points.** One model of 5,608 skin points with normals. Six varieties (Ogon, Kohaku, Tancho, Showa, Shiro Bekko, Calico) with procedural patches, set once per koi.
 - **Lily pads and lotus flowers.** The surface is cut into tiles, and a hash of each tile decides its pad: where, how big, which way its notch points, whether a lotus stands on it. Nothing is stored: the biggest pond has half a million pads, and only the tiles near the camera are drawn, through the same depth buffer as the koi.
+- **Bubbles and glow.** Bubbles rise from a hash of their number and the clock. The glow is the letters' light at a quarter size, blurred in two passes (rows, then columns), and added back to every pixel.
 - **A depth buffer of letters.** Every point finds its character cell and offers a 64-bit word (depth, shade, color) with `atomicMin`. The nearest point wins: no sorting, no locks.
 - **Cells to letters.** Brightness picks a letter, the four neighbor cells pick the outline, a fade leaves short trails.
 - **Orbit camera.** Drag to turn and tilt, wheel to move in and out. Near koi cover far ones from every side.
@@ -34,6 +37,7 @@ Keys: drag and wheel move the camera, O lets it circle, Space pauses, R reseeds,
     k_draw_fish                                    one thread per point of each koi on the list: atomicMin into its cell
     k_draw_tank, k_draw_pads                       one thread per dot of the pond's box, one block per tile of lily pads
     k_resolve_cells                                one thread per cell: letter, outline, color
+    k_glow_down, k_glow_blur x 2                   the letters' light, small and blurred: one thread per glow pixel
     k_rasterize                                    one thread per pixel: the letter's ink from a glyph atlas
 
 ## Numbers
