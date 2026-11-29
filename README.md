@@ -60,4 +60,4 @@ Nsight Compute on the draw kernel with 100,000 koi: 17,600,000 warps were starte
 
 ## Credit
 
-Inspired by GOLDFISH by JIN2 (@jin_22ee). Original implementation; no code from that project is used.
+Inspired by [GOLDFISH by JIN2](https://github.com/JIN2-ASCII/-JIN2-ASCII/tree/main/GOLDFISH) (@jin_22ee). Original implementation; no code from that project is used.
