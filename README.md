@@ -6,8 +6,9 @@ A koi pond made of letters. The koi are boids that swim in 3D on the GPU. Each k
 
 ## What is in it
 
-- **Boids in 3D** on a spatial hash: cell ids, a sort, cell ranges, a neighbor scan over 3 x 3 x 3 cells. A million koi take a step in about 2.35 ms.
+- **Boids in 3D** on a spatial hash: cell ids, a sort, cell ranges, a neighbor scan over 3 x 3 x 3 cells. A million koi take a step in about 1.8 ms.
 - **Koi made of points.** One model of 5,608 skin points with normals. Six varieties (Ogon, Kohaku, Tancho, Showa, Shiro Bekko, Calico) with procedural patches, set once per koi.
+- **Lily pads and lotus flowers.** The surface is cut into tiles, and a hash of each tile decides its pad: where, how big, which way its notch points, whether a lotus stands on it. Nothing is stored: the biggest pond has half a million pads, and only the tiles near the camera are drawn, through the same depth buffer as the koi.
 - **A depth buffer of letters.** Every point finds its character cell and offers a 64-bit word (depth, shade, color) with `atomicMin`. The nearest point wins: no sorting, no locks.
 - **Cells to letters.** Brightness picks a letter, the four neighbor cells pick the outline, a fade leaves short trails.
 - **Orbit camera.** Drag to turn and tilt, wheel to move in and out. Near koi cover far ones from every side.
@@ -29,6 +30,7 @@ Keys: drag and wheel move the camera, O lets it circle, Space pauses, R reseeds,
     k_assign, sort, k_bounds, k_reorder, k_boids   the sim: one thread per koi
     k_visible                                      one thread per koi: a list of the koi in the picture
     k_draw_fish                                    one thread per point of each koi on the list: atomicMin into its cell
+    k_draw_tank, k_draw_pads                       one thread per dot of the pond's box, one block per tile of lily pads
     k_resolve_cells                                one thread per cell: letter, outline, color
     k_rasterize                                    one thread per pixel: the letter's ink from a glyph atlas
 
@@ -38,11 +40,11 @@ RTX 5060 Ti, 1280 x 960, whole frames without a window (`--time`), timed with cu
 
 | koi | sim | draw | copy to host | frame | frames a second |
 |---|---|---|---|---|---|
-| 64 | 0.47 | 0.41 | 0.49 | 1.37 | 733 |
-| 1,000 | 0.52 | 0.45 | 0.49 | 1.46 | 685 |
-| 10,000 | 0.66 | 0.46 | 0.51 | 1.63 | 613 |
-| 100,000 | 1.39 | 0.36 | 0.48 | 2.23 | 449 |
-| 1,000,000 | 2.35 | 0.52 | 0.46 | 3.32 | 301 |
+| 64 | 0.45 | 0.44 | 0.47 | 1.36 | 734 |
+| 1,000 | 0.44 | 0.41 | 0.47 | 1.32 | 759 |
+| 10,000 | 0.57 | 0.39 | 0.46 | 1.41 | 709 |
+| 100,000 | 1.28 | 0.59 | 0.49 | 2.37 | 422 |
+| 1,000,000 | 1.77 | 0.41 | 0.44 | 2.62 | 381 |
 
 ## One profile, one fix
 
