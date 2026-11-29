@@ -176,10 +176,40 @@ static void runWindow(Sim& s, int W, int H, bool show){
     winClose(win);  
 }
 
+// --time N: N frames with no window. Everything a frame does on the GPU runs
+// and the frame is copied to the host; it is just never shown.
+static void runTime(Sim& s, int W, int H, int frames){
+    unsigned char* atlas = atlasUpload(atlasBake());
+    Screen   scr = screenInit(W, H);
+    Model    koi = modelUpload(modelBuild(72, 64));
+    Patterns pat = patternInit(s.N);
+    sceneSeed(s, pat, 1u, false);
+    const float zoom = (0.5f * H) / tanf(0.5f * CAM_FOV);
+    const float dt   = 1.0f / 60.0f;
+    Camera cam = camOrbit(s.tank * 0.5f, 0.0f, CAM_PITCH, CAM_DIST, zoom);
+    Uint64 t0 = 0;
+    for(int f = -3; f < frames; f++){                    // 3 frames to warm up, then the clock starts
+        if(f == 0){
+            t0 = SDL_GetPerformanceCounter();
+        }
+        simStep(s, dt);
+        k_phase<<<(s.N + 255) / 256, 256>>>(s.vel, s.fishId, pat.phase, s.N, dt);
+        drawFrame(scr, s, cam, koi, pat, 1u, atlas);
+        screenDownload(scr);                             // waits for the GPU
+    }
+    double ms = ((SDL_GetPerformanceCounter() - t0) * 1000.0) / SDL_GetPerformanceFrequency();
+    std::printf("%d koi, %d frames: %.3f ms per frame by the wall clock\n", s.N, frames, ms / frames);
+    winSave(scr, 0);
+    screenFree(scr);
+    cudaFree(atlas);
+    cudaFree(koi.pts);
+    patternFree(pat);
+}
 int main(int argc, char** argv){
     int nFish = DEFAULT_FISH;
     int W = 1280, H = 960;                          // --size WxH
     bool bench = false, showAtlas = false, show = false;
+    int  timeFrames = 0;                            // --time N
 
     for(int i = 1; i < argc; i++){
         if(!std::strcmp(argv[i], "--bench")){
@@ -196,14 +226,20 @@ int main(int argc, char** argv){
         else if(!std::strcmp(argv[i], "--fish")&& i + 1 < argc){
             nFish = std::atoi(argv[++i]);
         }
+        else if(!std::strcmp(argv[i], "--time") && i + 1 < argc){
+            timeFrames = std::atoi(argv[++i]);
+        }
         else if(!std::strcmp(argv[i], "--size") && i + 1 < argc &&
                 std::sscanf(argv[i + 1], "%dx%d", &W, &H) == 2 && W >= 64 && H >= 64){
                 i++;
         }
         else{
-            std::printf("usage: %s [--fish N] [--bench] [--size WxH] [--atlas] [--show]\n", argv[0]);
+            std::printf("usage: %s [--fish N] [--bench] [--time N] [--size WxH] [--atlas] [--show]\n", argv[0]);
             return 1;
         }
+    }
+    if(nFish > MAX_FISH){
+        nFish = MAX_FISH;
     }
     if(nFish < 1){
         nFish =1;
@@ -222,13 +258,19 @@ int main(int argc, char** argv){
     CUDA_CHECK(cudaGetDeviceProperties(&gpu, 0));
     std::printf("GPU: %s\n", gpu.name);
     Sim s{};
-    simInit(s, nFish, make_float3(TANK_X, TANK_Y, TANK_Z));
+    // More koi, a bigger pond: x and z grow by the same factor, so the pond stays
+    // as crowded as with TANK_FISH koi. The depth stays, and no pond is smaller.
+    float grow = sqrtf(fmaxf(nFish / TANK_FISH, 1.0f));
+    simInit(s, nFish, make_float3(TANK_X * grow, TANK_Y, TANK_Z * grow));
     simSeed(s, 1u);
     std::printf("%d fish, tank %.0fx%.0fx%.0f, grid %dx%dx%d = %d cells\n",
                 s.N, s.tank.x, s.tank.y, s.tank.z,
                 s.grid.x, s.grid.y, s.grid.z, s.nCells);
     if(bench){
         runBench(s);
+    }
+    else if(timeFrames > 0){
+        runTime(s, W, H, timeFrames);
     }
     else{
         runWindow(s, W, H, show);

@@ -19,6 +19,7 @@
 constexpr float TANK_X = 100.0f;
 constexpr float TANK_Y = 30.0f;
 constexpr float TANK_Z = 80.0f;
+constexpr float TANK_FISH = 64.0f;  // the pond above is sized for this many koi
 
 // Boids, tuned for koi: loose, slow, drifting groups. L = one koi length.
 constexpr float VIEW_R    = 14.0f;  // 1.4 L: neighbor radius, also the cell size
@@ -37,6 +38,7 @@ constexpr float WALL_M    = 20.0f;  // soft wall margin on x and z (2 L)
 constexpr float WALL_MY   = 8.0f;   // soft wall margin on y (the pond is shallow)
 constexpr float WALL_W    = 35.0f;  // soft wall push right at the wall
 constexpr int   DEFAULT_FISH = 64;  // --fish N overrides it
+constexpr int   MAX_FISH = 1000000; // the most koi --fish will give you
 // Character cells. DejaVu Sans Mono at 13 pt draws each glyph below in an
 // 8 x 16 box whose rows 0 and 1 are always empty, so a cell keeps rows 2-15.
 constexpr int  CW = 8, CH = 14;              // cell width and height in pixels
