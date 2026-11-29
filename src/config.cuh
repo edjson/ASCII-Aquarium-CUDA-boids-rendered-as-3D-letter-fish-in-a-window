@@ -46,10 +46,10 @@ constexpr int  FONT_PT = 13, FONT_Y0 = 2;    // font size (1 pt = 1 px), first r
 constexpr char FONT_FILE[] = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
 
 // Atlas order. 0-9: brightness ramp, darkest to brightest by measured ink.
-// 10-14: edges / | \ - _ ('-' is in both sets). 15: bubble.
-constexpr char GLYPHS[] = " .-:*+=%#@/|\\-_o";
+// 10-14: edges / | \ - _ (that '-' is the en dash, U+2013). 15: bubble.
+constexpr char16_t GLYPHS[] = u" .-:*+=%#@/|\\–_o";   // char16_t: U+2013 does not fit in a char
 constexpr int  NGLYPH = 16, NRAMP = 10, G_EDGE = 10, G_BUBBLE = 15;
-static_assert(sizeof(GLYPHS) == NGLYPH + 1, "one character per glyph");
+static_assert(sizeof(GLYPHS) == ((NGLYPH + 1) * sizeof(char16_t)), "one character per glyph");
 
 // The koi model, in the koi's own frame: +x toward the snout, +y up, +z to
 // its side. u runs along the body from the snout (0) to the tail tip (1).
