@@ -127,6 +127,7 @@ static void runWindow(Sim& s, int W, int H, bool show){
     Uint64 tFps = due;      // when the fps count started
     int frames = 0;         // frames since tFps
     double workMs = 0.0;   // time spent working (not sleeping) since tFps
+    int frameNo = 0;       // frames since the window opened
 
     while (!ui.quit){
         Uint64 t0 = SDL_GetPerformanceCounter();
@@ -165,6 +166,13 @@ static void runWindow(Sim& s, int W, int H, bool show){
             winSave(scr, ui.shots++);
             ui.shot = false;
         }
+        if(ui.rec && ((frameNo % 3) == 0)){              // V: every third frame, 20 a second
+            winSave(scr, ui.shots++);
+            if(ui.shots >= 300){                         // 300 files, 15 s of film: V stops by itself
+                ui.rec = false;
+            }
+        }
+        frameNo++;
         winShow(win, scr);
 
         // 60 fps caps: sleep until the next frame is due, 1/60 s after the last one.

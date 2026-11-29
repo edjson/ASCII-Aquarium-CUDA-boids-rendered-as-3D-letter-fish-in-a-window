@@ -62,6 +62,7 @@ struct UI{
     bool snap = true;  // koi sit on the letter grid; G switches it
     float yaw = 0.0f, pitch = CAM_PITCH, dist = CAM_DIST;   // the camera: a drag turns and tilts it, the wheel moves it
     bool  moved = false, orbit = false;                     // it moved this frame; O: it circles by itself
+    bool  rec = false;                                      // V: every third frame is saved
 };
 
 // Read every waiting event into ui. Key repeat is ignored: one action per press.
@@ -89,6 +90,7 @@ static void pollEvents(UI& ui){
         case SDLK_r:      ui.seed++;  ui.reseed = true;    break;
         case SDLK_s:      ui.shot = true;                  break;
         case SDLK_o:      ui.orbit = !ui.orbit;            break;
+        case SDLK_v:      ui.rec = !ui.rec;                break;
         case SDLK_g:      ui.snap = !ui.snap;  
         std::printf("snap %s\n", ui.snap ? "on" : "off");  break;
         }
