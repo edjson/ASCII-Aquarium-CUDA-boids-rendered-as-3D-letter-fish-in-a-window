@@ -198,7 +198,32 @@ __global__ void k_draw_fish(Screen sc, Camera cam, const KoiPoint* model, int nP
     unsigned long long w = packCell(__float_as_uint(z), shade, m.part, col, id);
     atomicMin(&sc.depth[(cy * sc.cols) + cx], w);
 }
+// The pond's box: 12 edges, one block per edge, one thread per dot. A dot is
+// offered to its cell like a koi's point, but as if it were far behind every
+// koi: the box shows only where no koi is.
 
+constexpr int P_TANK = NPART;
+__global__ void k_draw_tank(Screen sc, Camera cam, float3 tank){
+    int e = blockIdx.x;
+    float t = (threadIdx.x + 0.5f) / blockDim.x;
+    float a = (float)(e & 1), b = (float)((e >> 1) & 1);
+    float3 P;
+    if(e < 4){
+        P = make_float3(t * tank.x, a * tank.y, b * tank.z);
+    }
+    else if(e < 8){
+        P = make_float3(a * tank.x, t * tank.y, b * tank.z);
+    }
+    else{
+        P = make_float3(a * tank.x, b* tank.y, t * tank.z);
+    }
+    int cx, cy;
+    float z;
+    if(!toCell(sc, cam, P, cx, cy, z)){
+        return;
+    }
+    atomicMin(&sc.depth[(cy * sc.cols) + cx], packCell(__float_as_uint(z + 1.0e6f), 0.0f, P_TANK, 0, 0));
+}
 __global__ void k_fade(Screen sc, float decay){
     int cx = (blockIdx.x * blockDim.x) + threadIdx.x;
     int cy = (blockIdx.y * blockDim.y) + threadIdx.y;
@@ -239,8 +264,14 @@ __global__ void k_resolve_cells(Screen sc){
         sc.glyph[c] = (top > 0.35f) ? 3 : ((top > 0.06f) ? 1 : 0);   // ':', then '.', then nothing
         return;
     }
+    
     float shade = cellShade(w), z = cellDepth(w);
     int   part = cellPart(w), col = cellColor(w), fish = cellFish(w);
+    if(part == P_TANK){                                  // a dot of the pond's box: no outline, no shading
+        sc.glyph[c] = 1;                                 // the '.'
+        sc.color[c] = make_float3(0.35f, 0.55f, 0.60f);
+        return;
+    }
 
     //The letter: from the ramp by brightness, or an letter where the koi
     // ends. gx and gyy say which side the gap is one: +1 right or below, -1 left

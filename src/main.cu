@@ -99,6 +99,7 @@ static void drawFrame(const Screen& scr, const Sim& s, const Camera& cam, const 
         k_draw_fish<<<dim3(n, (koi.n + 255) / 256), 256>>>(scr, cam, koi.pts, koi.n, pat, seed,
                                                            s.pos, s.vel, s.fishId, s.seen);
     }
+    k_draw_tank<<<12, 256>>>(scr, cam, s.tank);          // the pond's box: 12 edges of 256 dots
     lap(T_DRAW);
     k_resolve_cells<<<blocksFor(scr.cols, scr.rows), TILE>>>(scr);
     lap(T_RESOLVE);
