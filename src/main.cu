@@ -87,12 +87,17 @@ static void sceneSeed(Sim& s, Patterns& pat, unsigned seed, bool show){
 static void drawFrame(const Screen& scr, const Sim& s, const Camera& cam, const Model& koi,
                     const Patterns& pat, unsigned seed, const unsigned char* atlas){
     k_fade<<<blocksFor(scr.cols, scr.rows), TILE>>>(scr, FADE);
+    lap(T_FADE);
     size_t cells = (size_t)scr.cols * scr.rows;          // every depth word to all ones: empty
     CUDA_CHECK(cudaMemset(scr.depth, 0xFF, cells * sizeof(unsigned long long)));
+    lap(T_DEPTH);
     k_draw_fish<<<dim3(s.N, (koi.n + 255) / 256), 256>>>(scr, cam, koi.pts, koi.n, pat, seed,
                                                          s.pos, s.vel, s.fishId);
+    lap(T_DRAW);
     k_resolve_cells<<<blocksFor(scr.cols, scr.rows), TILE>>>(scr);
+    lap(T_RESOLVE);
     k_rasterize<<<blocksFor(scr.W, scr.H), TILE>>>(scr, atlas);
+    lap(T_RASTER);
     CUDA_CHECK(cudaGetLastError());
 }
 
@@ -187,18 +192,25 @@ static void runTime(Sim& s, int W, int H, int frames){
     const float zoom = (0.5f * H) / tanf(0.5f * CAM_FOV);
     const float dt   = 1.0f / 60.0f;
     Camera cam = camOrbit(s.tank * 0.5f, 0.0f, CAM_PITCH, CAM_DIST, zoom);
+    timerInit();
     Uint64 t0 = 0;
     for(int f = -3; f < frames; f++){                    // 3 frames to warm up, then the clock starts
         if(f == 0){
             t0 = SDL_GetPerformanceCounter();
+            timer.on = true;
         }
+        lap(T_START);
         simStep(s, dt);
         k_phase<<<(s.N + 255) / 256, 256>>>(s.vel, s.fishId, pat.phase, s.N, dt);
+        lap(T_PHASE);
         drawFrame(scr, s, cam, koi, pat, 1u, atlas);
         screenDownload(scr);                             // waits for the GPU
+        lap(T_COPY);
+        timerFrame();
     }
     double ms = ((SDL_GetPerformanceCounter() - t0) * 1000.0) / SDL_GetPerformanceFrequency();
     std::printf("%d koi, %d frames: %.3f ms per frame by the wall clock\n", s.N, frames, ms / frames);
+    timerPrint(frames);
     winSave(scr, 0);
     screenFree(scr);
     cudaFree(atlas);
